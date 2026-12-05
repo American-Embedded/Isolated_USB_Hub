@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>USB hub</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--fg:#16181d;--mut:#667085;--line:#e3e6eb;--on:#12915a;--off:#98a2b3;--bad:#d92d20;--acc:#2f5bea}
+@media(prefers-color-scheme:dark){:root{--bg:#111318;--card:#1b1e25;--fg:#eceef2;--mut:#98a2b3;--line:#2c313b;--on:#3ccb8a;--off:#667085;--bad:#f97066;--acc:#7c9bff}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+main{max-width:720px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:20px;margin:0}
+header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px}
+#link{font-size:13px;color:var(--mut)}
+#link.bad{color:var(--bad)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0 0 10px;font-weight:600}
+.ports{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.port{border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.port b{font-size:16px}
+.port small{color:var(--mut);margin-left:6px}
+.st{display:flex;align-items:center;gap:6px;margin:8px 0 10px;min-height:22px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--off);flex:none}
+.on .dot{background:var(--on)}
+.bad .dot{background:var(--bad)}
+.bad .st{color:var(--bad)}
+button{font:inherit;border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:7px;padding:5px 12px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.warn{color:var(--bad)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row span small{display:block;color:var(--mut);font-size:13px}
+.big{font-size:22px;font-weight:600}
+.kv{display:flex;gap:28px;flex-wrap:wrap}
+.kv div small{display:block;color:var(--mut);font-size:13px}
+footer{color:var(--mut);font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<header><h1>USB hub</h1><span id="link">connecting…</span></header>
+<section>
+<h2>Ports</h2>
+<div class="ports" id="ports"></div>
+<div class="row" style="margin-top:12px;border-top:0"><span id="faults"></span><button id="clear">Clear faults</button></div>
+</section>
+<section>
+<h2>Charger input (J2)</h2>
+<div class="kv">
+<div><small>Advertised current</small><span class="big" id="cc">–</span></div>
+<div><small>Ports it can power</small><span class="big" id="budget">–</span></div>
+<div><small>CC1 / CC2</small><span id="ccpins">–</span></div>
+<div><small>Host port power request</small><span id="pwr">–</span></div>
+</div>
+</section>
+<section>
+<h2>Settings</h2>
+<div class="row"><span>Follow the host's port power request<small>Off: ports are powered whenever the charger budget allows.</small></span><button id="follow"></button></div>
+<div class="row"><span>Report overcurrent to the host<small>One port's fault is reported for all four (ganged hub).</small></span><button id="ocr"></button></div>
+<div class="row"><span>Firmware update mode<small>Restarts the controller in its USB bootloader. Ports lose power until new firmware runs.</small></span><button id="boot" class="warn">Enter bootloader</button></div>
+<p style="color:var(--mut);font-size:13px;margin:8px 0 0">Settings return to their defaults when the hub restarts.</p>
+</section>
+<footer id="foot"></footer>
+</main>
+<script>
+var N=['J9','J5','J11','J7'],CC=['none','default (0.5 A)','1.5 A','3.0 A'],S=null,$=function(i){return document.getElementById(i)};
+function api(m,u){return fetch(u,{method:m,headers:{'X-Hub':'1'},cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(show)}
+function post(u){api('POST',u).catch(lost)}
+function lost(){var l=$('link');l.textContent='not connected';l.className='bad'}
+function onoff(b,v){b.textContent=v?'On':'Off';b.className=v?'pri':''}
+function show(s){
+S=s;$('link').textContent='connected';$('link').className='';
+var h='',bad=0;
+s.ports.forEach(function(p,i){
+var c=p.st==2?'bad':p.on?'on':'',t=p.st==2?'Fault – retry in '+(p.bo/1000).toFixed(1)+' s':p.on?(p.flt?'On – overcurrent flag':'On'):!p.en?'Switched off':'Waiting for power budget or host';
+if(p.fc)bad+=p.fc;
+h+='<div class="port '+c+'"><b>Port '+(i+1)+'</b><small>'+N[i]+'</small><div class="st"><span class="dot"></span>'+t+'</div><button data-p="'+(i+1)+'" data-on="'+(p.en?0:1)+'">'+(p.en?'Turn off':'Turn on')+'</button></div>'});
+$('ports').innerHTML=h;
+$('faults').textContent=bad?bad+' fault'+(bad>1?'s':'')+' since last clear':'No faults';
+$('cc').textContent=CC[s.cc];$('budget').textContent=s.budget+' of 4';
+$('ccpins').textContent=CC[s.cc1]+' / '+CC[s.cc2];
+$('pwr').textContent=(s.hub_pwr?'on':'off')+(s.hub_oc?' · overcurrent reported':'');
+onoff($('follow'),s.follow_pwren);onoff($('ocr'),s.oc_report);
+$('foot').textContent='Firmware '+s.fw+' · up '+Math.floor(s.up/1000)+' s'+(s.boot?' · restarting in bootloader…':'')}
+$('ports').onclick=function(e){var d=e.target.dataset;if(d.p)post('/api/port?port='+d.p+'&on='+d.on)};
+$('clear').onclick=function(){post('/api/clear')};
+$('follow').onclick=function(){if(S)post('/api/config?follow_pwren='+(S.follow_pwren?0:1))};
+$('ocr').onclick=function(){if(S)post('/api/config?oc_report='+(S.oc_report?0:1))};
+$('boot').onclick=function(){if(confirm('Restart the hub controller in its USB bootloader? Connected devices lose power.'))post('/api/bootloader')};
+function tick(){api('GET','/api/status').catch(lost)}
+tick();setInterval(tick,1000);
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+*.elf
+*.bin
+*.hex
+*.lst
+*.map
+test/test_app
+test/test_net
+src/page.h
+sim/.venv/
+__pycache__/
