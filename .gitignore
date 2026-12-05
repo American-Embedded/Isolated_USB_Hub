@@ -24,3 +24,6 @@ firmware/hub/*.d
 firmware/hub/src/page.h
 firmware/hub/test/test_app
 firmware/hub/test/test_net
+
+# Generated fab outputs (published by .github/workflows/gerbers.yml)
+hardware/fab/
