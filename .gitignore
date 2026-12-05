@@ -1,0 +1,26 @@
+# KiCad transient files
+*.lck
+*-backups/
+*.kicad_prl
+fp-info-cache
+
+# Build artifacts & Python caches
+__pycache__/
+*.pyc
+.venv/
+*.FCBak
+*.log
+*_batch_log.csv
+docs/*.html
+
+# Firmware build outputs (keep source clean; build with `make`)
+firmware/hub/*.elf
+firmware/hub/*.bin
+firmware/hub/*.hex
+firmware/hub/*.lst
+firmware/hub/*.map
+firmware/hub/*.o
+firmware/hub/*.d
+firmware/hub/src/page.h
+firmware/hub/test/test_app
+firmware/hub/test/test_net
